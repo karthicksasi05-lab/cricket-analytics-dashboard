@@ -254,7 +254,11 @@ with col2:
 # ── Fetch Data ────────────────────────────────────────────────────────────────
 if refresh or 'live_df' not in st.session_state:
     with st.spinner("🔄 Fetching live matches..."):
-        st.session_state.live_df = get_live_matches()
+        try:
+            st.session_state.live_df = get_live_matches()
+        except Exception as e:
+            st.error(f"API Error: {e}")
+            st.stop()
 
 live_df = st.session_state.live_df
 
@@ -334,9 +338,12 @@ for _, match in live_df.iterrows():
             key=f"load_{match['match_id']}"
         ):
             with st.spinner("Fetching scorecard..."):
-                bat_df, bowl_df = get_scorecard(match['match_id'])
-                st.session_state[f"bat_{match['match_id']}"] = bat_df
-                st.session_state[f"bowl_{match['match_id']}"] = bowl_df
+                try:
+                    bat_df, bowl_df = get_scorecard(match['match_id'])
+                    st.session_state[f"bat_{match['match_id']}"] = bat_df
+                    st.session_state[f"bowl_{match['match_id']}"] = bowl_df
+                except Exception as e:
+                    st.error(f"Could not load scorecard: {e}")
 
         # Show scorecard if loaded
         bat_key  = f"bat_{match['match_id']}"

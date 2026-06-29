@@ -1,62 +1,61 @@
-# 🏏 Cricket Analytics Dashboard
+import streamlit as st
 
-**Author:** Karthick Sasikumar  
-**Institution:** HCL GUVI  
-**Project:** Cricbuzz LiveStats Analytics Platform
+st.set_page_config(page_title="About", page_icon="🏏", layout="wide")
 
----
+st.title("Cricket Analytics Dashboard")
+st.subheader("Karthick Sasikumar | HCL GUVI")
 
-## 📌 Project Overview
-A comprehensive cricket analytics dashboard integrating live Cricbuzz API 
-data with MySQL database for real-time match updates, player statistics, 
-SQL analytics, and CRUD data management.
+st.divider()
 
----
+st.markdown("## Project Overview")
+st.markdown("""
+A comprehensive cricket analytics platform that integrates live data from the 
+Cricbuzz API with a MySQL database to deliver real-time match updates, 
+deep player statistics, SQL-driven analytics, and full CRUD data management.
+""")
 
-## 🚀 Setup Instructions
+st.divider()
 
-### 1. Clone the repository
-git clone https://github.com/YOUR_USERNAME/cricket-analytics-dashboard.git
-cd cricket-analytics-dashboard
+st.markdown("## Objectives")
+st.markdown("""
+- Fetch and display live cricket match data using the Cricbuzz API
+- Perform SQL-based analytics on player and team performance
+- Build an interactive Streamlit dashboard with charts and filters
+- Implement CRUD operations on duplicate tables for safe data management
+""")
 
-### 2. Install dependencies
-pip install -r requirements.txt
+st.divider()
 
-### 3. Configure database
-Edit `db.py` with your MySQL credentials.
+st.markdown("## Tech Stack")
+st.table({
+    "Technology": ["Python", "Streamlit", "MySQL", "SQLAlchemy", "Cricbuzz API", "Plotly", "Pandas"],
+    "Purpose": ["Core language", "Web UI", "Database", "ORM", "Live match data", "Charts", "Data processing"]
+})
 
-### 4. Run the app
-streamlit run app.py
+st.divider()
 
----
+st.markdown("## Pages")
+st.table({
+    "Page": ["Home", "Live Matches", "Player Stats", "SQL Analytics", "CRUD Operations", "About"],
+    "Description": [
+        "Project overview and navigation",
+        "Real-time scores from Cricbuzz API",
+        "13 player-focused SQL queries",
+        "12 trend and insight queries",
+        "Insert, Update, Delete, Reset on 6 tables",
+        "Project details and tech stack"
+    ]
+})
 
-## 📋 Pages
-| Page | Description |
-|------|-------------|
-| 🏠 Home | Project overview and navigation |
-| 🔴 Live Matches | Real-time scores from Cricbuzz API |
-| 🏏 Player Stats | 13 player-focused SQL queries |
-| 📊 SQL Analytics | 12 trend and insight queries |
-| ⚙️ CRUD Operations | Insert, Update, Delete, Reset on 6 tables |
-| 📄 About | Project details and tech stack |
+st.divider()
 
----
+st.markdown("## Query Summary")
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Total Queries", "25")
+col2.metric("Formats Covered", "3")
+col3.metric("Players Tracked", "1000+")
+col4.metric("CRUD Tables", "6")
 
-## 🛠️ Tech Stack
-- **Python** — Core language
-- **Streamlit** — Web UI
-- **MySQL** — Database
-- **SQLAlchemy** — ORM
-- **Plotly** — Charts
-- **Cricbuzz API** — Live data
-- **Pandas** — Data processing
+st.divider()
 
----
-
-## 📊 Features
-- ⚡ 25 SQL queries (Easy, Medium, Advanced)
-- 🔴 Live match data from Cricbuzz API
-- 📈 Interactive Plotly charts
-- 🛡️ Safe CRUD on duplicate tables
-- 👥 1000+ players tracked
-- 🏆 3 formats: Test, ODI, T20I
+st.markdown("*Built using Streamlit, MySQL, Plotly and Cricbuzz API*")

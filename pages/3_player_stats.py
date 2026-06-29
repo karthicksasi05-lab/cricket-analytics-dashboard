@@ -1,200 +1,249 @@
 import streamlit as st
-import pandas as pd
-from sqlalchemy import create_engine
-import plotly.express as px
+import requests
 
-engine = create_engine("mysql+pymysql://root:admin123@localhost/project_dev")
+# ─────────────────────────────────────────────
+# PAGE CONFIG  — remove if your app.py sets this
+# ─────────────────────────────────────────────
+st.set_page_config(page_title="CricStats", page_icon="🏏", layout="wide")
 
-queries = {
-    "Q1: Indian Players": {
-        "query": """
-            SELECT name, role, bat_style, bowl_style
-            FROM project_dev.final_indian_players_df
-        """,
-        "description": "All players representing India",
-        "chart_type": "bar",
-        "chart_x": "role",
-        "chart_title": "Indian Players by Role"
-    },
-    "Q3: Top ODI Run Scorers": {
-        "query": """
-            SELECT DISTINCT player, matches, runs, avg, centuries
-            FROM project_dev.`top_batsmen.head(10)`
-            ORDER BY runs DESC LIMIT 10
-        """,
-        "description": "Top 10 highest run scorers in ODI",
-        "chart_type": "bar",
-        "chart_x": "player",
-        "chart_y": "runs",
-        "chart_title": "Top 10 ODI Run Scorers"
-    },
-    "Q6: Player Roles": {
-        "query": """
-            SELECT role, player_count
-            FROM project_dev.player_role_count
-        """,
-        "description": "Count of players by role",
-        "chart_type": "pie",
-        "chart_x": "role",
-        "chart_y": "player_count",
-        "chart_title": "Players by Role"
-    },
-    "Q9: All-rounder Stats": {
-        "query": """
-            SELECT playe_name, total_runs, total_wickets, format
-            FROM project_dev.final_allrounder_stats
-        """,
-        "description": "All-rounder performance across formats",
-        "chart_type": "bar",
-        "chart_x": "format",
-        "chart_y": "total_runs",
-        "chart_title": "All-rounder Stats by Format"
-    },
-    "Q11: Player Format Comparison": {
-        "query": """
-            SELECT player_name, Test_runs, ODI_runs,
-                   T20_runs, overall_batting_average
-            FROM project_dev.player_format_comparison
-        """,
-        "description": "Player runs and average across Test, ODI, T20",
-        "chart_type": "bar",
-        "chart_x": "player_name",
-        "chart_y": "overall_batting_average",
-        "chart_title": "Player Batting Average by Format"
-    },
-    "Q13: Partnerships 100+": {
-        "query": """
-            SELECT batting_team, player1, player1_runs,
-                   player2, player2_runs, combined_runs, innings
-            FROM project_dev.batting_partnerships
-            WHERE combined_runs >= 100
-            ORDER BY combined_runs DESC
-        """,
-        "description": "Batting partnerships with 100+ combined runs",
-        "chart_type": "bar",
-        "chart_x": "player1",
-        "chart_y": "combined_runs",
-        "chart_title": "Top Batting Partnerships"
-    },
-    "Q15: Close Match Performers": {
-        "query": """
-            SELECT player, total_close_matches,
-                   avg_runs, total_runs, wins_when_batted
-            FROM project_dev.player_close_match_performance
-            ORDER BY avg_runs DESC LIMIT 20
-        """,
-        "description": "Players who excel in close matches",
-        "chart_type": "bar",
-        "chart_x": "player",
-        "chart_y": "avg_runs",
-        "chart_title": "Avg Runs in Close Matches"
-    },
-    "Q16: Yearly Performance": {
-        "query": """
-            SELECT player, year, matches_played,
-                   avg_runs, avg_strike_rate
-            FROM project_dev.player_yearly_batting_performance
-            ORDER BY year DESC, avg_runs DESC
-        """,
-        "description": "Player batting performance by year",
-        "chart_type": "line",
-        "chart_x": "year",
-        "chart_y": "avg_runs",
-        "chart_title": "Avg Runs Trend by Year"
-    },
-    "Q19: Batting Consistency": {
-        "query": """
-            SELECT player, innings_played, avg_runs, runs_std
-            FROM project_dev.player_batting_consistency
-            ORDER BY runs_std ASC LIMIT 20
-        """,
-        "description": "Most consistent batsmen by std deviation",
-        "chart_type": "bar",
-        "chart_x": "player",
-        "chart_y": "runs_std",
-        "chart_title": "Batting Consistency (Lower = Better)"
-    },
-    "Q20: Player Performance Ranking": {
-        "query": """
-            SELECT player_id, player_name, format, batting_points,
-                   bowling_points, total_score, `rank`
-            FROM project_dev.player_performance_ranking_final
-            ORDER BY `rank` ASC
-        """,
-        "description": "Final player performance rankings",
-        "chart_type": "bar",
-        "chart_x": "player_name",
-        "chart_title": "Performance Rankings by Format"
-    },
-    "Q21: Overall Performance Ranking": {
-        "query": """
-            SELECT rank_no, player_id, player_name, total_score,
-                   batting_points, bowling_points, fielding_points
-            FROM project_dev.performance_ranking_q21
-            ORDER BY rank_no ASC
-        """,
-        "description": "Extended performance ranking with fielding points",
-        "chart_type": "bar",
-        "chart_x": "player_name",
-        "chart_title": "Player Rankings by Total Score"
-    },
-    "Q23: Player Form": {
-        "query": """
-            SELECT player, avg_last5, avg_last10,
-                   form_diff, sr_trend,
-                   fifties_plus, consistency, form_category
-            FROM project_dev.player_form_analysis
-            ORDER BY avg_last5 DESC
-        """,
-        "description": "Recent player form categories",
-        "chart_type": "pie",
-        "chart_x": "form_category",
-        "chart_title": "Player Form Distribution"
-    },
-    "Q25: Player Career Phase": {
-        "query": """
-            SELECT player, total_quarters, Runs_Slope, SR_Slope,
-                   Best_Quarter, worst_Quarter, Career_Phase
-            FROM project_dev.player_career_phase_df
-            ORDER BY Runs_Slope DESC
-        """,
-        "description": "Player career phase analysis",
-        "chart_type": "bar",
-        "chart_x": "player",
-        "chart_title": "Player Career Phase Overview"
-    },
+HEADERS = {
+    "x-rapidapi-key": "bffe435f62mshba8a4da1c256050p1e071bjsn36088c52d84d",
+    "x-rapidapi-host": "cricbuzz-cricket.p.rapidapi.com",
+    "Content-Type": "application/json",
 }
 
-# ── UI ─────────────────────────────────────────────────────────
-st.title("🏏 Player Statistics")
+# ─────────────────────────────────────────────
+# STYLING
+# ─────────────────────────────────────────────
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Bebas+Neue&display=swap');
+html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+.stApp { background-color: #0d1117; color: #e6edf3; }
 
-options = ["— Select a query —"] + list(queries.keys())
-selected = st.selectbox("Select Query", options)
+.stButton > button {
+    background-color: #f0c040; color: #0d1117;
+    font-weight: 700; border: none; border-radius: 8px; width: 100%;
+}
+.stButton > button:hover { background-color: #f5d060; }
 
-if selected == "— Select a query —":
-    st.info("👆 Please select a query from the dropdown above to view results.")
-    st.stop()
+/* stat card rendered via st.container */
+[data-testid="stVerticalBlock"] .stat-card-inner {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 0.6rem;
+    text-align: center;
+}
+#MainMenu, footer, header { visibility: hidden; }
+</style>
+""", unsafe_allow_html=True)
 
-info = queries[selected]
-st.info(info["description"])
 
-try:
-    df = pd.read_sql(info["query"], engine)
-    st.subheader(selected)
-    st.dataframe(df, use_container_width=True)
+# ─────────────────────────────────────────────
+# API
+# ─────────────────────────────────────────────
+@st.cache_data(show_spinner=False)
+def search_players(name):
+    r = requests.get(
+        "https://cricbuzz-cricket.p.rapidapi.com/stats/v1/player/search",
+        headers=HEADERS, params={"plrN": name}
+    )
+    r.raise_for_status()
+    return r.json().get("player", [])
 
-    if info["chart_type"] == "bar":
-        chart = px.bar(df, x=info["chart_x"], title=info["chart_title"])
-        st.plotly_chart(chart, use_container_width=True)
+@st.cache_data(show_spinner=False)
+def get_batting(pid):
+    r = requests.get(f"https://cricbuzz-cricket.p.rapidapi.com/stats/v1/player/{pid}/batting", headers=HEADERS)
+    r.raise_for_status()
+    return r.json()
 
-    elif info["chart_type"] == "pie":
-        chart = px.pie(df, names=info["chart_x"], title=info["chart_title"])
-        st.plotly_chart(chart, use_container_width=True)
+@st.cache_data(show_spinner=False)
+def get_bowling(pid):
+    r = requests.get(f"https://cricbuzz-cricket.p.rapidapi.com/stats/v1/player/{pid}/bowling", headers=HEADERS)
+    r.raise_for_status()
+    return r.json()
 
-    elif info["chart_type"] == "line":
-        chart = px.line(df, x=info["chart_x"], y=info.get("chart_y"),
-                        title=info["chart_title"])
-        st.plotly_chart(chart, use_container_width=True)
 
-except Exception as e:
-    st.error(f"Database Error: {e}")
+# ─────────────────────────────────────────────
+# PARSER
+# ─────────────────────────────────────────────
+def parse_stats_table(data):
+    headers = data.get("headers", [])
+    rows    = data.get("values", [])
+    if not headers or not rows:
+        return {}
+    formats = headers[1:]
+    result  = {fmt: {} for fmt in formats}
+    for row in rows:
+        vals = row.get("values", [])
+        if not vals:
+            continue
+        for i, fmt in enumerate(formats):
+            result[fmt][vals[0]] = vals[i + 1] if i + 1 < len(vals) else "—"
+    return result
+
+
+# ─────────────────────────────────────────────
+# STAT GRID  — pure Streamlit, no HTML divs
+# ─────────────────────────────────────────────
+def render_stat_grid(stats, fields):
+    """Render stats as a grid of metric cards using st.columns."""
+    cols_per_row = 6
+    chunks = [fields[i:i+cols_per_row] for i in range(0, len(fields), cols_per_row)]
+    for chunk in chunks:
+        cols = st.columns(len(chunk))
+        for col, (label, key) in zip(cols, chunk):
+            val = stats.get(key, "—")
+            if val in (None, "", "-"):
+                val = "—"
+            with col:
+                st.markdown(
+                    f"""<div style="background:#161b22;border:1px solid #21262d;border-radius:10px;
+                    padding:0.7rem 0.4rem;text-align:center;margin-bottom:0.5rem;">
+                    <div style="font-size:1.3rem;font-weight:700;color:#f0c040;line-height:1.1;">{val}</div>
+                    <div style="font-size:0.68rem;color:#8b949e;margin-top:3px;text-transform:uppercase;
+                    letter-spacing:0.05em;">{label}</div></div>""",
+                    unsafe_allow_html=True
+                )
+
+def render_batting(data):
+    parsed = parse_stats_table(data)
+    if not parsed:
+        st.info("No batting stats available.")
+        return
+    fields = [
+        ("Mat",   "Matches"), ("Inns",  "Innings"), ("NO",    "Not Out"),
+        ("Runs",  "Runs"),    ("HS",    "Highest"), ("Avg",   "Average"),
+        ("BF",    "Balls"),   ("SR",    "SR"),       ("100s",  "100s"),
+        ("50s",   "50s"),     ("4s",    "Fours"),    ("6s",    "Sixes"),
+        ("Ducks", "Ducks"),
+    ]
+    for fmt, stats in parsed.items():
+        st.markdown(
+            f'<span style="display:inline-block;background:#21262d;border:1px solid #30363d;'
+            f'border-radius:6px;padding:2px 12px;font-size:0.78rem;font-weight:700;'
+            f'color:#f0c040;letter-spacing:0.06em;margin:0.8rem 0 0.4rem 0;">{fmt}</span>',
+            unsafe_allow_html=True
+        )
+        render_stat_grid(stats, fields)
+
+def render_bowling(data):
+    parsed = parse_stats_table(data)
+    if not parsed:
+        st.info("No bowling stats available.")
+        return
+    fields = [
+        ("Mat",   "Matches"), ("Inns",  "Innings"), ("Balls", "Balls"),
+        ("Runs",  "Runs"),    ("Wkts",  "Wickets"), ("BBI",   "BBI"),
+        ("BBM",   "BBM"),     ("Avg",   "Avg"),      ("Econ",  "Eco"),
+        ("SR",    "SR"),      ("4W",    "4w"),        ("5W",    "5w"),
+        ("10W",   "10w"),
+    ]
+    for fmt, stats in parsed.items():
+        st.markdown(
+            f'<span style="display:inline-block;background:#21262d;border:1px solid #30363d;'
+            f'border-radius:6px;padding:2px 12px;font-size:0.78rem;font-weight:700;'
+            f'color:#f0c040;letter-spacing:0.06em;margin:0.8rem 0 0.4rem 0;">{fmt}</span>',
+            unsafe_allow_html=True
+        )
+        render_stat_grid(stats, fields)
+
+
+# ─────────────────────────────────────────────
+# SESSION STATE
+# ─────────────────────────────────────────────
+if "players" not in st.session_state:
+    st.session_state.players = []
+if "selected" not in st.session_state:
+    st.session_state.selected = None
+
+
+# ─────────────────────────────────────────────
+# LAYOUT
+# ─────────────────────────────────────────────
+st.markdown("""
+<div style="text-align:center;padding:2rem 0 1rem 0;">
+  <span style="font-family:'Bebas Neue',sans-serif;font-size:3.5rem;
+  letter-spacing:0.12em;color:#f0c040;">🏏 CRICSTATS</span><br>
+  <span style="color:#8b949e;font-size:0.9rem;">
+  Search any cricket player · Batting & Bowling stats across all formats</span>
+</div>
+""", unsafe_allow_html=True)
+
+st.divider()
+
+# Search bar
+c1, c2 = st.columns([4, 1])
+with c1:
+    query = st.text_input("Player Search", placeholder="e.g. Virat Kohli, Rohit Sharma, Bumrah…", label_visibility="collapsed")
+with c2:
+    search_clicked = st.button("Search 🔍")
+
+if search_clicked and query.strip():
+    with st.spinner("Searching..."):
+        try:
+            st.session_state.players = search_players(query.strip())
+            st.session_state.selected = None
+        except Exception as e:
+            st.error(f"Search failed: {e}")
+
+# Results + Stats
+if st.session_state.players:
+    left, right = st.columns([1, 2], gap="large")
+
+    with left:
+        st.markdown(f"#### Results ({len(st.session_state.players)})")
+        for p in st.session_state.players:
+            is_sel = st.session_state.selected and st.session_state.selected["id"] == p["id"]
+            border_col = "#f0c040" if is_sel else "#30363d"
+            st.markdown(
+                f'<div style="background:#161b22;border:1px solid {border_col};border-radius:10px;'
+                f'padding:0.8rem 1rem;margin-bottom:0.4rem;">'
+                f'<div style="font-weight:600;color:#e6edf3;">{p["name"]}</div>'
+                f'<div style="font-size:0.82rem;color:#8b949e;">🏳️ {p["teamName"]}</div>'
+                f'<div style="font-size:0.72rem;color:#3d444d;">ID: {p["id"]}</div></div>',
+                unsafe_allow_html=True
+            )
+            if st.button("Select", key=f"sel_{p['id']}"):
+                st.session_state.selected = p
+                st.rerun()
+
+    with right:
+        if st.session_state.selected:
+            sel = st.session_state.selected
+            st.markdown(
+                f'<div style="background:linear-gradient(135deg,#161b22,#1c2330);'
+                f'border-left:4px solid #f0c040;border-radius:10px;padding:1rem 1.4rem;margin-bottom:1rem;">'
+                f'<div style="font-size:1.3rem;font-weight:700;color:#e6edf3;">🏏 {sel["name"]}</div>'
+                f'<div style="font-size:0.88rem;color:#8b949e;">{sel["teamName"]}</div>'
+                f'<div style="font-size:0.75rem;color:#3d444d;">Player ID: {sel["id"]}</div></div>',
+                unsafe_allow_html=True
+            )
+
+            tab_bat, tab_bowl = st.tabs(["🏏  Batting", "🎯  Bowling"])
+
+            with tab_bat:
+                with st.spinner("Loading batting stats..."):
+                    try:
+                        render_batting(get_batting(sel["id"]))
+                    except Exception as e:
+                        st.error(f"Could not load batting stats: {e}")
+
+            with tab_bowl:
+                with st.spinner("Loading bowling stats..."):
+                    try:
+                        render_bowling(get_bowling(sel["id"]))
+                    except Exception as e:
+                        st.error(f"Could not load bowling stats: {e}")
+        else:
+            st.markdown(
+                '<div style="color:#8b949e;text-align:center;padding:4rem 0;">← Select a player to view stats</div>',
+                unsafe_allow_html=True
+            )
+
+elif not search_clicked:
+    st.markdown(
+        '<div style="text-align:center;padding:3rem 0;color:#3d444d;">Search for a player above to get started</div>',
+        unsafe_allow_html=True
+    )

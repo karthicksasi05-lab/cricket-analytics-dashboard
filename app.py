@@ -216,8 +216,8 @@ with col1:
     | Page | What You'll Find |
     |------|-----------------|
     | 🔴 Live Matches | Live scores, recent matches |
-    | 🏏 Player Stats | 13 player-focused queries |
-    | 📊 SQL Analytics | 12 trend & insight queries |
+    | 🏏 Player Stats |  player-focused queries |
+    | 📊 SQL Analytics | 25 trend & insight queries |
     """)
 
 with col2:
